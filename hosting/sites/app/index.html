@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TME License Tracker</title>
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<main id="sign-in" class="login">
+  <div class="card stack">
+    <div class="login-brand">TME License Tracker</div>
+    <h1>Sign in</h1>
+<p id="login-error" class="error" role="status">Checking access…</p>
+<a id="sign-in-link" class="btn primary" href="/signin-with-chatgpt?return_to=%2F" target="_top" hidden>Sign in with ChatGPT</a>
+  </div>
+</main>
+<div class="layout" id="register-app" hidden>
+<aside>
+<div class="brand"><strong>TME</strong><span>License Tracker</span></div>
+<nav class="nav" aria-label="Main">
+<button type="button" data-view="overview"><img class="ui-icon" data-icon="home" alt="">Overview</button>
+<button type="button" data-view="register"><img class="ui-icon" data-icon="register" alt="">License register</button>
+<button type="button" data-view="review"><img class="ui-icon" data-icon="review" alt="">Review queue</button>
+<button type="button" data-view="imports" hidden><img class="ui-icon" data-icon="imports" alt="">Imports</button>
+</nav>
+</aside>
+<div class="app">
+<header class="top"><div class="account-bar"><span id="account"></span><button class="btn" type="button" data-action="refresh">Refresh</button><button class="btn" type="button" data-action="logout">Sign out</button></div><img class="ui-icon" data-icon="calendar" alt=""><time id="today-label"></time></header>
+<main id="content" class="content"></main>
+</div>
+</div>
+<dialog id="dialog" aria-labelledby="dialog-title"><div class="heading"><h2 id="dialog-title"></h2><button type="button" class="btn quiet" id="close-dialog">Close</button></div><form id="editor" class="stack"></form></dialog>
+<div class="toast" id="toast" role="status"></div>
+<script src="/app.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,4 @@
+/dist/
+.env*
+/private/
+/.openai/hosting.json

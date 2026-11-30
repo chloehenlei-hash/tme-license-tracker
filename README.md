@@ -1,6 +1,10 @@
 # TME License Tracker
 
-An internal register for tracking license validity, renewal deadlines and follow-ups. Requires Ruby with WEBrick and OpenSSL, and a SQLite CLI with JSON output, JSON functions and SQL RETURNING support.
+An internal register for tracking license validity, renewal deadlines and follow-ups.
+
+The [single-owner Sites edition](hosting/sites) is the source of the live owner-only tracker. That edition uses ChatGPT sign-in and private D1 storage.
+
+The Ruby team edition below supports accounts scoped to companies and sites. It requires Ruby with WEBrick and OpenSSL, and a SQLite CLI with JSON output, JSON functions and SQL RETURNING support.
 
 ## Run locally
 
