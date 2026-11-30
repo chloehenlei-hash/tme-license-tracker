@@ -1,0 +1,9 @@
+/license-tracker.html
+/design-qa.md
+/design/
+/private/
+/data/
+.env
+*.sqlite3
+*.sqlite3-shm
+*.sqlite3-wal

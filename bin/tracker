@@ -1,0 +1,102 @@
+#!/usr/bin/env ruby
+require 'io/console'
+require 'time'
+require_relative '../lib/database'
+require_relative '../lib/auth'
+require_relative '../lib/licenses'
+require_relative '../lib/http'
+
+def q(value)
+  TME::Database.quote(value)
+end
+
+def checked_email(value)
+  email = value.to_s.strip.downcase
+  abort 'Enter a valid email address.' unless email.bytesize <= 254 && email.match?(/\A[^@\s]+@[^@\s]+\.[^@\s]+\z/)
+  email
+end
+
+def ask_password
+  terminal = IO.console
+  abort 'Run this command in an interactive terminal to enter the password.' unless terminal
+  password = terminal.getpass('New password (at least 14 characters): ')
+  abort 'Use between 14 and 512 bytes.' unless (14..512).cover?(password.to_s.bytesize)
+  abort 'Passwords did not match.' unless terminal.getpass('Confirm password: ') == password
+  TME::Auth.hash_password(password)
+end
+
+command, *arguments = ARGV
+root = File.expand_path('..', __dir__)
+begin
+  case command
+  when 'serve', 'import-word', 'user-add', 'password-reset', 'user-disable', 'scopes', 'grant', 'revoke'
+    database = TME::Database.new(ENV.fetch('TME_DATABASE',File.join(root,'data','tracker.sqlite3')))
+  end
+
+  case command
+  when 'serve'
+    port = Integer(ENV.fetch('TME_PORT','4188'))
+    bind = ENV.fetch('TME_BIND','127.0.0.1')
+    origin = ENV.fetch('TME_ORIGIN',"http://127.0.0.1:#{port}")
+    uri = URI(origin)
+    is_loopback = %w[127.0.0.1 localhost].include?(uri.host)
+    abort 'Set TME_ORIGIN to the exact HTTPS public origin, or a loopback HTTP origin for local preview.' unless
+      uri.host && uri.path.empty? && !uri.userinfo && !uri.query && !uri.fragment &&
+      (uri.scheme == 'https' || (uri.scheme == 'http' && is_loopback && %w[127.0.0.1 ::1].include?(bind)))
+    app = TME::HTTP.new(database,origin,File.join(root,'app'))
+    server = WEBrick::HTTPServer.new(BindAddress:bind, Port:port, AccessLog:[], MaxClients:30, RequestTimeout:15)
+    server.mount_proc('/') { |req,res| app.handle(req,res) }
+    %w[INT TERM].each { |signal| trap(signal) { server.shutdown } }
+    server.start
+  when 'import-word'
+    path = arguments.fetch(0)
+    original = File.read(path, encoding: 'UTF-8')
+    payload = if path.end_with?('.json')
+      original
+    else
+      original[/^const sourceLicenses = (\[.*?^\])/m,1]
+    end
+    abort 'No source register was found.' unless payload
+    records = JSON.parse(payload)
+    abort 'This file contains login information. Use the sanitized local register.' if payload.match?(/\b(?:PW|PASSWORD|ID)\s*:/i)
+    added = TME::Licenses.new(database).import_word(records)
+    puts "#{added.size} added, #{records.size - added.size} already present."
+  when 'user-add'
+    email = checked_email(arguments.fetch(0))
+    role = arguments.fetch(1)
+    name = arguments.drop(2).join(' ').strip
+    abort 'Role must be admin or member and a display name is required.' unless %w[admin member].include?(role) && (1..100).cover?(name.length)
+    hash = ask_password
+    database.run("INSERT INTO users(email,display_name,password_hash,role) VALUES (#{q(email)},#{q(name)},#{q(hash)},#{q(role)})")
+    puts 'Account created.'
+  when 'password-reset', 'user-disable'
+    email = checked_email(arguments.fetch(0))
+    existing = database.rows("SELECT id FROM users WHERE email=#{q(email)}").first
+    abort 'Account not found.' unless existing
+    id = existing.fetch('id')
+    change = command == 'password-reset' ? "password_hash=#{q(ask_password)}" : 'enabled=0'
+    database.run("BEGIN IMMEDIATE; UPDATE users SET #{change} WHERE id=#{q(id)}; DELETE FROM sessions WHERE user_id=#{q(id)}; COMMIT;")
+    puts 'Account updated and existing sessions signed out.'
+  when 'scopes'
+    database.rows('SELECT DISTINCT company, site FROM licenses ORDER BY company, site').each { |row| puts row.values.join(' | ') }
+  when 'grant', 'revoke'
+    email = checked_email(arguments.fetch(0))
+    company = arguments.fetch(1)
+    site = arguments.fetch(2,'')
+    existing = database.rows("SELECT id FROM users WHERE email=#{q(email)} AND enabled=1 AND role='member'").first
+    abort 'Active member account not found.' unless existing
+    id = existing.fetch('id')
+    if command == 'grant'
+      known = database.rows("SELECT 1 FROM licenses WHERE company=#{q(company)} AND (site=#{q(site)} OR #{q(site)}='') LIMIT 1").first
+      abort 'No matching company or site. Run bin/tracker scopes for the exact labels.' unless known
+      database.run("INSERT OR IGNORE INTO scopes(user_id,company,site) VALUES (#{q(id)},#{q(company)},#{q(site)})")
+    else
+      database.run("DELETE FROM scopes WHERE user_id=#{q(id)} AND company=#{q(company)} AND site=#{q(site)}")
+    end
+    puts 'Access updated.'
+  else
+    abort 'Usage: bin/tracker serve | import-word FILE | user-add EMAIL ROLE NAME | password-reset EMAIL | user-disable EMAIL | scopes | grant EMAIL COMPANY [SITE] | revoke EMAIL COMPANY [SITE]'
+  end
+rescue IndexError, ArgumentError, TME::HTTPError => error
+  abort error.message
+end
