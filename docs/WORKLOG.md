@@ -15,4 +15,6 @@ Convert the TME register into an authenticated team application. The administrat
 
 ## Current issue and next steps
 
-The active GitHub CLI account owns the existing TME repositories. Publish this commit to a separate private repository and verify the remote commit contains only application code, docs and test fixtures. The local source HTML and SQLite database remain outside Git. Provision the real administrator and colleague accounts on the chosen runtime host when it is ready.
+Published the team application to the private GitHub repository at chloehenlei-hash/tme-license-tracker. The local source HTML and SQLite database remain outside Git.
+
+For shared use, choose a runtime host with a durable private database path, transfer and import the sanitized source register there, start the app behind HTTPS, then provision administrator and colleague accounts and assign their company or site scopes.
