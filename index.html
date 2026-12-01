@@ -15,6 +15,12 @@
 @media(max-width:470px){.nav{display:grid;grid-template-columns:1fr 1fr;overflow:visible;gap:3px}.nav button{white-space:normal}}
 .private-file-bar{display:flex;gap:12px 20px;align-items:center;flex-wrap:wrap;padding:10px 24px;border-bottom:1px solid var(--line);font-size:14px;color:var(--muted)}
 .private-file-bar label{font-weight:730;color:var(--ink)}.private-file-bar p{margin:0}.private-file-bar input{max-width:100%}
+.directory{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:14px}
+.directory-card{display:flex;flex-direction:column;align-items:flex-start;gap:8px;text-align:left;padding:18px;width:100%;background:var(--surface,#fff);border:1px solid var(--line);border-radius:12px;color:inherit;font:inherit;cursor:pointer}
+.directory-card:hover,.directory-card:focus-visible{border-color:#397a61;background:#edf6f1;outline-offset:3px}
+.directory-card strong{font-size:17px;color:var(--deep)}
+.breadcrumbs{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+.breadcrumbs .btn{margin-left:-6px}
 </style>
 </head>
 <body>
@@ -23,7 +29,7 @@
 <div class="brand"><strong>TME</strong><span>License Tracker</span></div>
 <nav class="nav" aria-label="Main">
 <button type="button" data-view="overview"><img class="ui-icon" data-icon="home" alt="">Overview</button>
-<button type="button" data-view="register"><img class="ui-icon" data-icon="register" alt="">License register</button>
+<button type="button" data-view="register"><img class="ui-icon" data-icon="register" alt="">Companies</button>
 <button type="button" data-view="review"><img class="ui-icon" data-icon="review" alt="">Review queue</button>
 <button type="button" data-view="imports"><img class="ui-icon" data-icon="imports" alt="">Imports</button>
 </nav>
@@ -64,7 +70,7 @@ const filenames = ['company','site','type','number','authority','channel','start
 const emptySample = filenames.join(',') + '\nSample Foods,Store X,Office license,DEMO-101,Local council,Online,2026-01-01,2026-12-31,2026-12-01,Mei\n'
 const parts = Object.fromEntries(days.formatToParts().map(({type,value})=>[type,value]))
 const today = [parts.year,parts.month,parts.day].join('-')
-let query = {view:'overview', scope:'Team', company:'', filter:'', search:'', archived:false, license:null}
+let query = {view:'register', scope:'Team', company:'', registerCompany:null, registerBranch:null, filter:'', search:'', archived:true, license:null}
 let importPreview = null
 let toastTimeout
 let state = readState()
@@ -103,7 +109,7 @@ function saveLicense(id,change) {
   return save(draft => change(draft.licenses.find(item => item.id === id)))
 }
 function serveView(view) {
-  query = {...query,view,filter:'',search:'',archived:false,license:null}
+  query = {...query,view,registerCompany:null,registerBranch:null,filter:'',search:'',archived:true,license:null}
   render()
   window.scrollTo(0,0)
 }
@@ -197,12 +203,56 @@ function overview() {
   })
   return '<h1>Renewal overview</h1><div class="stats">'+stat('Expired','expired',queue.filter(filters.expired).length,'expired')+stat('Expires today','today',queue.filter(filters.today).length,'today')+stat('Action overdue','overdue',queue.filter(filters.overdue).length,'overdue')+stat('Needs review','review',queue.filter(filters.review).length,'needsReview')+'</div><div class="heading"><h2>Renewal queue</h2></div><div class="toolbar"><div class="segment" aria-label="Queue scope">'+['Unassigned','Team'].map(scope=>'<button type="button" data-action="scope" data-id="'+scope+'" aria-pressed="'+(query.scope===scope)+'">'+scope+'</button>').join('')+'</div>'+selectCompany()+(query.filter?button('Clear status filter','clear','quiet'):'')+'</div>'+table(['License','Next action','Action date','Expiry date','Owner',''],rows,'No licenses match these filters.','overview-table')+'<p class="results">'+items.length+' '+(items.length===1?'license':'licenses')+'</p>'
 }
+function branchKey(item) {
+  const site = item.site?.trim()
+  return site === '—' ? '' : (site || '')
+}
+function branchLabel(branch) {
+  return branch || 'Branch not specified'
+}
+function counts(items) {
+  const archived = items.filter(item=>item.archive).length
+  return (items.length-archived)+' tracked · '+archived+' archived'
+}
+function directoryCards(groups, action, label) {
+  return '<div class="directory">'+[...groups].sort(([a],[b])=>a===b?0 : !a ? 1 : !b ? -1 : a.localeCompare(b))
+    .map(([id,items])=>'<button class="directory-card" type="button" data-action="'+action+'" data-id="'+e(id)+'"><strong>'+e(label(id))+'</strong><span class="muted fine">'+counts(items)+'</span></button>').join('')+'</div>'
+}
+function groupBy(items, key) {
+  const groups = new Map()
+  for (const item of items) {
+    const id = key(item)
+    if (!groups.has(id)) groups.set(id,[])
+    groups.get(id).push(item)
+  }
+  return groups
+}
+function chooseRegister(company, branch=null) {
+  query = {...query,view:'register',registerCompany:company,registerBranch:branch,search:'',archived:true,license:null}
+  render()
+  window.scrollTo(0,0)
+}
 function register() {
-  const match = query.search.trim().toLowerCase()
-  const items = state.licenses.filter(item=>(query.archived||!item.archive) && (!query.company||item.company===query.company) &&
-    [item.type,item.number,item.company,item.site,item.authority,item.owner,item.source?.folio,item.source?.reportingName,item.next?.number].join(' ').toLowerCase().includes(match))
-  const rows = items.map(item=>'<tr><td><div class="record-title">'+e(item.type)+'</div><span class="muted fine">'+e(activePeriod(item).number)+'</span></td><td>'+e(item.company)+' · '+e(item.site)+'</td><td class="mono">'+date(activePeriod(item).target)+'</td><td class="mono">'+date(activePeriod(item).expiry)+'</td><td>'+pill(...expiryStatus(item))+'</td><td>'+e(progress(item))+'</td><td>'+button('Open license','open','quiet',item.id)+'</td></tr>')
-  return '<div class="heading"><h1 style="margin:0">License register</h1><div class="actions">'+button('Import licenses','imports')+button('Add license','add','primary')+'</div></div><div class="toolbar"><label><input type="search" id="search" aria-label="Search licenses" placeholder="Search licenses or file numbers" value="'+e(query.search)+'"></label>'+selectCompany()+'<label><input type="checkbox" id="archive-filter"'+(query.archived?' checked':'')+'> Include archived</label></div><div id="register-results">'+table(['License','Company / site','Renewal target','Expiry date','Validity','Progress',''],rows,'No licenses found.')+'<p class="results">'+items.length+' records</p></div>'
+  const {registerCompany:company,registerBranch:branch} = query
+  const actions = '<div class="actions">'+button('Import licenses','imports')+button('Add license','add','primary')+'</div>'
+  if (company===null) {
+    const groups=groupBy(state.licenses,item=>item.company)
+    return '<div class="heading"><h1 style="margin:0">Companies</h1>'+actions+'</div>'+
+      (groups.size ? directoryCards(groups,'register-company',name=>name) : '<div class="table-wrap"><p class="empty">Open your register file to see your companies.</p></div>')
+  }
+  const companyItems=state.licenses.filter(item=>item.company===company)
+  const backToCompanies=button('Companies','register-companies','quiet')
+  if (branch===null) {
+    const groups=groupBy(companyItems,branchKey)
+    return '<nav class="breadcrumbs" aria-label="Register path">'+backToCompanies+'</nav><div class="heading"><h1 style="margin:0">'+e(company)+'</h1>'+actions+'</div>'+
+      (groups.size ? directoryCards(groups,'register-branch',branchLabel) : '<div class="table-wrap"><p class="empty">No branches are recorded for this company.</p></div>')
+  }
+  const breadcrumbs='<nav class="breadcrumbs" aria-label="Register path">'+backToCompanies+'<span aria-hidden="true">/</span>'+button(company,'register-company','quiet',company)+'</nav>'
+  const match=query.search.trim().toLowerCase()
+  const items=companyItems.filter(item=>branchKey(item)===branch && (query.archived||!item.archive) &&
+    [item.type,item.number,item.authority,item.owner,item.source?.folio,item.source?.reportingName,item.next?.number].join(' ').toLowerCase().includes(match))
+  const rows=items.map(item=>'<tr><td><div class="record-title">'+e(item.type)+'</div><span class="muted fine">'+e(activePeriod(item).number)+'</span></td><td class="mono">'+date(activePeriod(item).target)+'</td><td class="mono">'+date(activePeriod(item).expiry)+'</td><td>'+pill(...expiryStatus(item))+'</td><td>'+e(progress(item))+'</td><td>'+button('Open license','open','quiet',item.id)+'</td></tr>')
+  return breadcrumbs+'<div class="heading"><h1 style="margin:0">'+e(branchLabel(branch))+'</h1>'+actions+'</div><div class="toolbar"><label><input type="search" id="search" aria-label="Search licenses" placeholder="Search licenses or file numbers" value="'+e(query.search)+'"></label><label><input type="checkbox" id="archive-filter"'+(query.archived?' checked':'')+'> Include archived</label></div><div id="register-results">'+table(['License','Renewal target','Expiry date','Validity','Progress',''],rows,'No licenses found.')+'<p class="results">'+items.length+' '+(items.length===1?'record':'records')+'</p></div>'
 }
 function reviewQueue() {
   const hasIssue = item=>item.reviewReason||['review','rejected'].includes(item.progress)
@@ -321,7 +371,8 @@ function freshLicense(data) {
 }
 function addOrEdit(item) {
   const period = item ? activePeriod(item) : null
-  promptForm(item?'Edit license details':'Add license',licenseFields(period===item?item:{...item,...period}),item?'Save changes':'Add license',data=>{
+  const selection = query.view==='register' && query.registerCompany!==null ? {company:query.registerCompany,site:query.registerBranch===null?'':query.registerBranch||'—'} : {}
+  promptForm(item?'Edit license details':'Add license',licenseFields(item?{...item,...period}:selection),item?'Save changes':'Add license',data=>{
     const problem = required(data,filenames.slice(0,8)) || datesError(data)
     if (problem) return problem
     if (state.licenses.some(record=>record.id!==item?.id && matchingPeriod(record,data))) return 'This license period already exists.'
@@ -559,6 +610,9 @@ document.addEventListener('click',event=>{
   if (action==='scope') { query.scope = id; render(); return }
   if (action==='stat') { query.filter = query.filter===id?'':id; render(); return }
   if (action==='clear') { query.filter = ''; render(); return }
+  if (action==='register-companies') return chooseRegister(null)
+  if (action==='register-company') return chooseRegister(id)
+  if (action==='register-branch') return chooseRegister(query.registerCompany,id??'')
   if (action==='open') return openLicense(id)
   if (action==='back') return closeLicense()
   if (action==='imports') return serveView('imports')
