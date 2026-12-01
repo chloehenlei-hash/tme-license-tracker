@@ -2,8 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; base-uri 'none'; form-action 'none'; connect-src 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>TME License Tracker Demo</title>
+<title>TME License Tracker</title>
 <style>
 :root{color-scheme:light;--ink:#10291f;--green:#06492f;--deep:#063922;--muted:#475b51;--line:#dfe5df;--bg:#fafaf8;--white:#fff;--mint:#e8f4eb;--red:#972521;--pink:#fceceb;--amber:#754400;--cream:#fbf2e4;--purple:#513380;--lilac:#f0e9fb}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Aptos","Inter",system-ui,-apple-system,sans-serif}button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #32865f;outline-offset:2px}button:disabled{cursor:not-allowed;opacity:.55}h1,h2,h3,p{margin:0}h1{color:var(--deep);font-size:clamp(36px,4.25vw,55px);line-height:1.1;letter-spacing:-.045em;margin-bottom:34px}h2{font-size:clamp(23px,3vw,36px);line-height:1.18;letter-spacing:-.037em}h3{font-size:20px;line-height:1.3}.muted{color:var(--muted)}.fine{font-size:13px}.mono{font-variant-numeric:tabular-nums;white-space:nowrap}.strong{font-weight:730}
@@ -12,7 +13,8 @@
 @media(max-width:1050px){.stats{gap:9px}.stat{min-height:110px;padding:12px;gap:8px}.stat .ui-icon{width:33px;height:33px}.overview-table{min-width:715px}}
 @media(max-width:720px){.layout{display:block}aside{border-bottom:1px solid var(--line);border-right:0}.brand{display:flex;align-items:baseline;gap:10px;padding:12px 3px;margin:0 15px;border-bottom:0}.brand strong{font-size:32px}.brand span{font-size:16px}.nav{display:flex;overflow:auto;padding:2px 9px 9px;gap:2px}.nav button{padding:8px 9px;white-space:nowrap;font-size:13px;gap:5px}.nav .ui-icon{width:16px;height:16px}.top{min-height:47px;padding:6px 14px}.top .ui-icon{width:18px;height:18px}.content{padding:22px 13px 36px}.stats{grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:30px}.stat{min-height:84px;font-size:14px}.toolbar{gap:8px;margin-bottom:17px}.toolbar .filter-label{border:0;padding-left:0}.segment button{padding:6px 14px}.grid,.form-grid{grid-template-columns:1fr}.overview-table{min-width:0}.overview-table,.overview-table tbody,.overview-table tr,.overview-table td{display:block}.overview-table thead{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}.overview-table tr{padding:12px;display:grid;grid-template-columns:1fr 1fr;gap:8px;border-bottom:1px solid var(--line)}.overview-table tr:last-child{border:0}.overview-table td{padding:0;border:0;white-space:normal;overflow-wrap:anywhere;font-size:13px}.overview-table td:first-child{grid-column:1/-1;font-size:15px}.overview-table td:nth-child(3):before,.overview-table td:nth-child(4):before,.overview-table td:nth-child(5):before{display:block;font-size:11px;font-weight:700;color:var(--muted)}.overview-table td:nth-child(3):before{content:"Action date"}.overview-table td:nth-child(4):before{content:"Expiry date"}.overview-table td:nth-child(5):before{content:"Owner"}.overview-table td:last-child{justify-self:end}.heading{margin-bottom:15px}}
 @media(max-width:470px){.nav{display:grid;grid-template-columns:1fr 1fr;overflow:visible;gap:3px}.nav button{white-space:normal}}
-.demo-note{margin:0;padding:10px 24px;border-bottom:1px solid var(--line);font-size:14px;color:var(--muted)}
+.private-file-bar{display:flex;gap:12px 20px;align-items:center;flex-wrap:wrap;padding:10px 24px;border-bottom:1px solid var(--line);font-size:14px;color:var(--muted)}
+.private-file-bar label{font-weight:730;color:var(--ink)}.private-file-bar p{margin:0}.private-file-bar input{max-width:100%}
 </style>
 </head>
 <body>
@@ -27,8 +29,12 @@
 </nav>
 </aside>
 <div class="app">
-<header class="top"><span class="demo">Demo · Example data</span><img class="ui-icon" data-icon="calendar" alt=""><time id="today-label"></time></header>
-<p class="demo-note">Example licenses. Changes are saved only in this browser.</p><main id="content" class="content"></main>
+<header class="top"><span class="demo">Private file mode</span><img class="ui-icon" data-icon="calendar" alt=""><time id="today-label"></time></header>
+<div class="private-file-bar">
+  <div><label for="private-register-file">Open your register file</label><p>Records are saved in this browser.</p></div>
+  <input id="private-register-file" type="file" accept=".json,application/json">
+  <p id="private-file-status" role="status"></p>
+</div><main id="content" class="content"></main>
 </div>
 </div>
 <dialog id="dialog" aria-labelledby="dialog-title"><div class="heading"><h2 id="dialog-title"></h2><button type="button" class="btn quiet" id="close-dialog">Close</button></div><form id="editor" class="stack"></form></dialog>
@@ -46,8 +52,8 @@ today:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADoAAAA7CAYAAAAq55mNAAAAAXN
 overdue:'data:image/png;base64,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',
 needsReview:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADkAAAA7CAYAAADB0CKOAAAAAXNSR0IArs4c6QAAADhlWElmTU0AKgAAAAgAAYdpAAQAAAABAAAAGgAAAAAAAqACAAQAAAABAAAAOaADAAQAAAABAAAAOwAAAADumfv6AAAKJElEQVRoBe1afWwcRxV/M7t7d7GbFCekbdI6xMn13KqFpgmocewzKUINEqgoEVRFtAWJTwFCICTEXxQBAqRKoBahVIhKoaVVoVR8tKCChGJsp1ChVFFREs5xSktRCQ0phtSJz3c7w+/N7uztnW+ze/ZZpJJHupt5M2/ezJv35s2bN0u0klZWYGUFVlZgZQVWVmBRKyAW0ytfLu4hknuEoCtJkw8aPglANmntmKIQJteaBAktUQccobhNkPbRV6NUJ9I1g0+0Cvl5Leix6vjUr8O6JWeNiWUg5b69OORo5+vo9I4M6EtCUZq+PD9R+dqSiISdMzNZGC19CKt+ID6o1voo6qqBlIQSRjLAENpIC2JyGYCkWIqNxJLlNkGoF3UAVcBX4XdFAwm9SH8fEv1EvG4x5UxMeqPFGx1yno0G0PpH0NHv1s7VK1SbhbqFyXM01XxBvZ5hkmZrAXNrlaDaWkF1tHnzDvmAfSil3yuop+rRP7xXcxvl5yWJb1pSUa71o3MTUx+I4EUUsNLpydHyfrP2QMX+2l+dmPpUeq9WjNOtFc3wFaUKy5UTxvgpdvgwihuw128vjA46c+OV20zjIv6a1agNgdxw8Tro29u4CflfqxOVRTDYhnBLlZRira3SQnxVaf+d2A6BRhC9Pz9aety2d5qnMqmF3A7DGai1pvs6HSArPriZs7ja1/n5ieljYPYuWwfzvC9fHnzMwp3kqUw6ggqWICT5L1vueq5o3tKEweGjhObHKw/7Sm8DfJxhLPX78qOD93K5k5TKZJyY1MqLw90swwpFkpQODRd2X7M5P7S1KKl+Hvb5sB0LKvVZb6R0p4Wz5OlMiuDwzkJsaTiqYvtDNb+ilToiPPeEkF4FIrzDtnGO/fvhOJxWTmdSsb1Z/lSdfH4KavkZjPZvSCsPRi+Nj8pGCD8zF6F1plPB9u8I2ZeCXbhlSzj4v5ffVXxKO/LNkF4vPL+q1HJGy/qLQnj9sO93Y/BRcHq2k0lkYBIOVniACb38qlt9evokGOBfazoBr4ut7Sh+DQekFasNnMokSy/wttFbq2RJ7tjYQ25PcNZJqUnV6uQgt4m9nFXwcqo5OE91p0Cuq31fknThawRDAPsyX9Nc7dD0H2235lwE87VHWnNjIpTKpJGedf5EdFtoJji6tT9P7g9hBbdgX83CO0KPnIv9pYIyfFfHkfBupfFYhZfDirlCuuALOfRTCH0OKno5KqaoXByhiemFLhLfbmKXneZJJEOpTOJmhA2P6QlMULVX15x2+zD2zcya4c+OZxcnaAhq43WoMfimTqxmBNBZSzNnzwXILf/h1Q0LlKxRLV0YTGeS92FwjEC1ZFviuBI9lxsp7cNcBzBr3DHC+yQvCsPsnrEdZ8lyCm4hvNXRGhozlIDYh7bj9Nw/Zw1e8l9jGyTjRC1ZmMSFOMAXpBI3/Pzk1M8iqstW4CMkUoXMo6SfkwKmwN7cE9Q182hLRQw1ASreVqOSyKczGfQMlg/WIYnQxVyflcmLigcobUc6m86kgLvMpoIT3A+T/7/+cMry0LDAJs86jXTDYyiJLLcPQW+5vIdsCGT1G3CBQLijWpeUdxWt+o+iswiLnMkp6u1VVDjKdwtFO2BjD5ON1l1w3hBgH4sQVviyCyK2NKYzyarBxwAnpSLnp4nOji2X5nvch4G3BZM4C2QPBwKYk4pyuUD6qk+JXhiMXg0LXQfKIFEZ12MhekSZjs9NVJpuGk30QwCO+RPAL0Bdx9q1J9VlYBKuGFHgafC51i71ijVYiXfbJoNkMW1uG+MkoHfcjBH6iN3Cwy+3dwLCvgho/YCKxYdoerrL6oo9iblceC+On3xJjQ7eAXlfCaFD9bSLFQ+kjkClkPB5zaHP1pn9X87hhwp1nuevFB1JYzDkkzplkPulSzKijqlrmcgshypiqN0r3lRcA2JryFPwe9U8jb1wqlPiHTHZKfGl4MNN3CsF7YXIt0OpN2jh5GCmTlN5cAqr/dvq5NR3QB/N6SmVSVzGMcaCjZVOebEYfKPRzn5cCMwetyOH+SXYxAOYzx6EKO8kX9xePVSJwiZJQ6YymdRxOeoLI6Ut2LuTYGRDRF/rh2Dgn4X05sFoP2z2e7Hq1+K3DebwL97I1rfWJk9Gga6oX6yQyiRWNKYS4e0iRqCLRXY1ngQjhkFo0DE8qXx6bnJ6rGmMoavuybs938K8Psb1UrgHaXjwGjpUebkJLwYkGpII50LRgAhp6YVcufQllhBTwqr+uUpq9wIGufEPf38VzxQfR1jrAQaxk1YXpP4Gl5NSOpPxnssVudtBHo7gfTwUGKyrurqrbWQgNhcYno8C+0+mStC7cqNXmwWKoUTFDEzKOlQnuOwigBH17GKh0DtYxj7cYUhqvb/29IkjWcgjPnB3gIewCcldSX3SmWR1jQLM8f2ZRHIR9Vptsr200AlBLIvRyKuyegQC+G9Qo/sbLc2ldCaTXLlmOkuC4B31RgR0JzcMDw+4Ysb0VZSPaLQU0pmMeTlC+8uirnDromAxjuUGwy2TbQXzWvVBzY0W4DR/pbXdwulMGky+OSCJxsuTgbv1p9UUbhbmVQtejnkLzUJaSXdnA09PNcrNpWxMahHc95YpxsPBZBzHwV4U4pPerqu3NU+zDbR5M04O+iK3YF8erTozv2+DZarSmTSBLNs9jGBbsKu5eJDJwRlwce85QLtLb7wQ+Xx/7j44BNeFOPfT2OnXkvBTmcQmPG074/J0ky13O8c3AQ/gjHyC6WLyN+SVOOiOlEZaxynshAjLpUesxwMpnq8K/xeteHEYC5eaJIiewsjrMYlZvHFs52e21F6LQYD0mDlM6nrbHWP+Uih9zMCSNgK+DRa1YNs5B6Pfhhf0hXhdvNw+nBHHAA1387p1WN8RDI43DOcWObDuGfXimURfsbl7B9ALZ875G1f92JHeWujtNjADO4Q4iRAj5kfiBtSF/jbvYVO+BFIdcjetG6j/7czP242WRZKmH57NxkG0zABLFNbwJ5L0S3jYC44V4zAgCBCLItg2rovKHEoJE94QYLW1L7U4NedWHqSxxpOcN1zc6Uh5K24g24E+gIgDviMQr4D55zHiU4zv6dKNjqInsQBBYCvhm5/MTNLIpr68XHUAHW61k+xmjkW7B5/PGGvZQhdf9Azie56aSzU5Q89Mhx5OgOUN4UMq1/kdmO8L+z2C/f3BOI3sTIa98OHQR7AH9gK8FmqC1eUXJsH+bej+hWcqhMqaDryFY+BRhcmx6kErXgPC9cjvrY5XPsf1nSb+1kg68iAorue+cLXxQdWJ6HujhRPIOAJ/mYGXxRzufHVS0q+SX8flTpsf01BaFFyEI+sKH43gAdYmjjTg2ZW0hwhj3RPCrYHj1bWzM1lesyyVhfmugTflndxvcPVCrNMw+h4w+isuNwZn6PWeysX1eZKPgqvpbnx4+HpfjpX5r6zAxboC/wMxiVUPvlxnRQAAAABJRU5ErkJggg=='}
 const labels = {ready:'To prepare', preparing:'Preparing', submitted:'Submitted', supplement:'Needs documents', rejected:'Rejected', review:'Awaiting approval', renewed:'Renewed', ended:'Closed'}
-const storageKey = 'tme-pages-demo-v1'
-const sourceName = 'Example register'
+const storageKey = 'tme-pages-private-v1'
+const sourceName = 'Private register'
 const dayFormat = new Intl.DateTimeFormat('en-GB',{day:'2-digit',month:'short',year:'numeric',timeZone:'UTC'})
 const days = new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kuala_Lumpur',year:'numeric',month:'2-digit',day:'2-digit'})
 const content = document.querySelector('#content')
@@ -58,35 +64,6 @@ const filenames = ['company','site','type','number','authority','channel','start
 const emptySample = filenames.join(',') + '\nSample Foods,Store X,Office license,DEMO-101,Local council,Online,2026-01-01,2026-12-31,2026-12-01,Mei\n'
 const parts = Object.fromEntries(days.formatToParts().map(({type,value})=>[type,value]))
 const today = [parts.year,parts.month,parts.day].join('-')
-function demoDay(offset) {
-  const value = new Date(today + 'T00:00:00Z')
-  value.setUTCDate(value.getUTCDate() + offset)
-  return value.toISOString().slice(0, 10)
-}
-function example(id, company, site, type, expiry, target, extra = {}) {
-  return {
-    id: 'example-' + id, company, site, type, number: 'EXAMPLE-' + id,
-    authority: 'Example licensing office', channel: 'Counter',
-    start: demoDay(-60), expiry: demoDay(expiry), target: target === null ? '' : demoDay(target),
-    ...extra
-  }
-}
-const sourceLicenses = [
-  example(1, 'Example Retail Group', 'Central', 'Retail license', 55, 0, {owner:'Demo owner',progress:'preparing'}),
-  example(2, 'Example Retail Group', 'North', 'Restaurant license', 0, -21, {progress:'submitted',followup:demoDay(0)}),
-  example(3, 'Example Retail Group', 'South', 'Storage permit', -3, -30),
-  example(4, 'Sample Food Group', 'West', 'Food premises license', 91, null, {
-    reviewReason:'The two sample renewal dates need verification.',
-    sourceTarget:demoDay(41),candidateTarget:demoDay(31),
-    source:{folio:'4',row:'1.5',reportingName:'Sample Food Group · West',rawNumber:'EXAMPLE-4',
-      period:demoDay(-60)+' to '+demoDay(91),portal:'Example licensing office',leadDays:60,
-      note:'Example record showing how date conflicts appear in the review queue.'}
-  }),
-  example(5, 'Sample Food Group', 'East', 'Cold room permit', 120, 60, {channel:'Online'}),
-  example(6, 'Sample Food Group', 'Former outlet', 'Retail license', -10, -40, {
-    archive:{date:demoDay(-7),reason:'Example site closure'}
-  })
-]
 let query = {view:'overview', scope:'Team', company:'', filter:'', search:'', archived:false, license:null}
 let importPreview = null
 let toastTimeout
@@ -99,12 +76,11 @@ function licenseRecord(data) {
   }
 }
 function readState() {
-  const source = sourceLicenses.map(item=>licenseRecord(item))
   try {
     const saved = JSON.parse(localStorage.getItem(storageKey))
     if (Array.isArray(saved?.licenses) && Array.isArray(saved?.batches)) return saved
   } catch {}
-  return {licenses:source,batches:[]}
+  return {licenses:[],batches:[]}
 }
 function notice(message) {
   toast.textContent = message
@@ -282,7 +258,7 @@ function imports() {
   const batches = state.batches.map(batch=>'<tr><td>'+date(batch.date)+'</td><td>'+batch.added+'</td><td>'+batch.review+'</td><td>'+batch.skipped+'</td></tr>')
   const result = importPreview ? importPreview.map(entry=>'<tr><td>'+entry.line+'</td><td>'+e(entry.record?.type||'—')+'</td><td>'+pill(entry.status,entry.status==='Add for review'?'review':'')+'</td><td>'+e(entry.reason)+'</td></tr>') : []
   const addable = importPreview?.some(entry=>entry.status.startsWith('Add'))
-  return '<h1>License imports</h1><p class="page-note">Source register: '+e(sourceName)+' · '+sourceLicenses.length+' license records loaded.</p><div class="card import-input stack"><h3>Preview a CSV</h3><p class="muted">Use one row per license and dates in YYYY-MM-DD. Leave the target blank to send it for review.</p><div class="actions">'+button('Download sample CSV','sample-csv')+'<input id="csv-file" aria-label="Choose a CSV file" type="file" accept=".csv,text/csv"></div><form id="csv-form" class="stack"><label for="csv-text" class="strong">CSV content</label><textarea rows="5" id="csv-text" placeholder="'+e(filenames.join(','))+'" required></textarea><p class="error" id="csv-error" role="alert"></p><button class="btn primary">Preview import</button></form></div>'+(importPreview?'<div class="card stack"><h3>Import preview</h3>'+table(['Row','License','Result','Details'],result,'No rows to import.')+'<div class="actions"><button type="button" class="btn primary" data-action="confirm-import"'+(addable?'':' disabled')+'>Confirm import</button>'+button('Discard preview','discard-import','quiet')+'</div></div>':'')+'<div class="card"><h3>Import history</h3>'+table(['Imported on','Added','Added for review','Skipped'],batches,'No completed imports.')+'</div>'
+  return '<h1>License imports</h1><p class="page-note">Open a private register file or preview a CSV.</p><div class="card import-input stack"><h3>Preview a CSV</h3><p class="muted">Use one row per license and dates in YYYY-MM-DD. Leave the target blank to send it for review.</p><div class="actions">'+button('Download sample CSV','sample-csv')+'<input id="csv-file" aria-label="Choose a CSV file" type="file" accept=".csv,text/csv"></div><form id="csv-form" class="stack"><label for="csv-text" class="strong">CSV content</label><textarea rows="5" id="csv-text" placeholder="'+e(filenames.join(','))+'" required></textarea><p class="error" id="csv-error" role="alert"></p><button class="btn primary">Preview import</button></form></div>'+(importPreview?'<div class="card stack"><h3>Import preview</h3>'+table(['Row','License','Result','Details'],result,'No rows to import.')+'<div class="actions"><button type="button" class="btn primary" data-action="confirm-import"'+(addable?'':' disabled')+'>Confirm import</button>'+button('Discard preview','discard-import','quiet')+'</div></div>':'')+'<div class="card"><h3>Import history</h3>'+table(['Imported on','Added','Added for review','Skipped'],batches,'No completed imports.')+'</div>'
 }
 function render() {
   document.querySelector('#today-label').dateTime = today
@@ -537,6 +513,43 @@ function downloadSample() {
   link.click()
   setTimeout(()=>URL.revokeObjectURL(url),1000)
 }
+
+const registerInput = document.querySelector('#private-register-file')
+const registerStatus = document.querySelector('#private-file-status')
+registerInput.addEventListener('change',async ()=>{
+  const file = registerInput.files[0]
+  if (!file) return
+  registerInput.disabled = true
+  try {
+    if (file.size>2000000) throw new Error('Choose a register file under 2 MB.')
+    const {format, licenses} = JSON.parse(await file.text())
+    if (format!=='tme-license-register-v1' || !Array.isArray(licenses) || !licenses.length || licenses.length>1000) {
+      throw new Error('Choose a TME register file.')
+    }
+    const ids = new Set()
+    for (const item of licenses) {
+      if (!item || typeof item!=='object' || typeof item.id!=='string' || !item.id || ids.has(item.id) ||
+          filenames.some(field=>typeof item[field]!=='string') ||
+          [item.start,item.expiry,item.target,item.sourceTarget,item.candidateTarget,item.followup,item.supplementDue]
+            .some(value=>value && !validDate(value)) ||
+          !Array.isArray(item.history) || !Array.isArray(item.activity)) {
+        throw new Error('A license in this file is invalid. No records have been imported.')
+      }
+      ids.add(item.id)
+    }
+    const existing = new Set(state.licenses.map(item=>item.id))
+    const additions = licenses.filter(item=>!existing.has(item.id))
+    const saved = save(draft=>draft.licenses.push(...additions.map(licenseRecord)))
+    if (!saved) return
+    serveView('register')
+    registerStatus.textContent = additions.length+' imported. '+(licenses.length-additions.length)+' already in this browser.'
+  } catch (error) {
+    registerStatus.textContent = error instanceof SyntaxError ? 'Choose a valid TME register file.' : error.message
+  } finally {
+    registerInput.value = ''
+    registerInput.disabled = false
+  }
+})
 
 document.addEventListener('click',event=>{
   const control = event.target.closest('button')
