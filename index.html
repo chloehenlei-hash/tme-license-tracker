@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; base-uri 'none'; form-action 'none'; connect-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src 'self'; base-uri 'none'; form-action 'none'; connect-src 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>TME License Tracker</title>
 <style>
@@ -15,43 +15,92 @@
 @media(max-width:470px){.nav{display:grid;grid-template-columns:1fr 1fr;overflow:visible;gap:3px}.nav button{white-space:normal}}
 .private-file-bar{display:flex;gap:12px 20px;align-items:center;flex-wrap:wrap;padding:10px 24px;border-bottom:1px solid var(--line);font-size:14px;color:var(--muted)}
 .private-file-bar label{font-weight:730;color:var(--ink)}.private-file-bar p{margin:0}.private-file-bar input{max-width:100%}
-.directory{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));column-gap:18px;row-gap:37px;padding-top:17px}
-.directory-card{--folder:#dce5ff;--folder-edge:#afbfe9;position:relative;isolation:isolate;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;gap:18px;text-align:left;padding:22px 18px 16px;min-height:122px;width:100%;background:var(--folder);border:1px solid var(--folder-edge);border-radius:4px 21px 17px 17px;color:#16253a;font:inherit;cursor:pointer;box-shadow:0 4px 11px #18345810;transition:box-shadow .18s ease}
-.directory-card::before{content:"";position:absolute;top:-16px;left:-1px;height:17px;width:48%;border:1px solid var(--folder-edge);border-bottom:0;border-radius:14px 22px 0 0;background:var(--folder);box-sizing:border-box}
-.directory-card:hover{box-shadow:0 8px 17px #18345824}
-.directory-card:focus-visible{outline:3px solid #183458;outline-offset:4px}
-.directory-card:nth-child(6n+2){--folder:#f9d7d0;--folder-edge:#e4a99e}
-.directory-card:nth-child(6n+3){--folder:#e8efb8;--folder-edge:#c2ce88}
-.directory-card:nth-child(6n+4){--folder:#d6ede2;--folder-edge:#a5ccb8}
-.directory-card:nth-child(6n+5){--folder:#e9e0f6;--folder-edge:#c9b8df}
-.directory-card:nth-child(6n+6){--folder:#f8e6ba;--folder-edge:#dfc281}
-.directory-card strong{font-size:clamp(16px,1.7vw,22px);line-height:1.2;overflow-wrap:anywhere}
-.directory-card .folder-count{font-size:13px;color:#414955}
-.licenses-section{margin-top:28px}.licenses-section > h2{margin:0 0 16px}
-.tile-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,152px),1fr));gap:12px;margin:0;padding:0;list-style:none}
-.tile-grid > li{display:flex;min-width:0}
-.branch-tile,.license-card{display:grid;grid-template-columns:minmax(0,1fr) 16px;align-content:start;gap:7px 9px;width:100%;min-height:97px;padding:13px;text-align:left;border:1px solid var(--line);border-radius:12px;background:var(--white);color:inherit}
-.branch-tile{background:#edf4ef;border-color:#d5e3d9}
-.branch-tile:hover,.license-card:hover{background:#e5f2eb;border-color:#9fbeb0}
-.tile-name{display:block;grid-column:1;font-weight:730;font-size:14px;line-height:1.3;overflow-wrap:anywhere}
-.tile-date{grid-column:1/-1;color:var(--muted);font-size:12px}
-.tile-date time{color:var(--ink);font-size:13px;font-weight:650}
-.deadline-indicator{grid-column:2;grid-row:1;display:flex;justify-content:flex-end;align-items:center;padding-top:2px}
-.deadline-dot{display:block;width:12px;height:12px;border-radius:50%;animation:deadline-flash 1.65s ease-in-out infinite}
-.deadline-dot.overdue{background:#c62332;box-shadow:0 0 0 3px #c6233226}
-.deadline-dot.soon{background:#c7600e;box-shadow:0 0 0 3px #c7600e28}
-@keyframes deadline-flash{0%,100%{opacity:1}50%{opacity:.35}}
-@media(prefers-reduced-motion:reduce){.deadline-dot{animation:none}.directory-card{transition:none}}
-@media(max-width:700px){
-  .directory{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:12px;row-gap:33px}
-  .directory-card{min-height:109px;padding:16px 12px 12px}
-  .directory-card .folder-count{font-size:11px}
-.tile-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
-.branch-tile,.license-card{padding:11px;min-height:88px}
+@font-face{font-family:Inter;src:url("./assets/InterVariable.woff2") format("woff2");font-weight:100 900;font-display:swap}
+:root{--bg:#f7f5f0;--ink:#232923;--deep:#273229;--muted:#5c645b;--line:#dbded4;--mint:#e4ece1;--paper:#fbfaf6;--sage:#c3d0bc;--white:#fffefa}
+body{font-family:Inter,system-ui,sans-serif;line-height:1.62}
+h1{font-size:28px;font-weight:600;line-height:1.2;letter-spacing:-.025em}
+h2{font-size:20px;font-weight:600;line-height:1.3;letter-spacing:-.015em}
+h3{font-size:16px;font-weight:600;line-height:1.4}
+aside{background:#efefe7;border-color:#e5e5db}
+.top{font-size:13px;font-weight:500;min-height:51px;border-color:#e5e5db}
+.top .demo{font-weight:500;color:var(--muted)}
+.brand strong{font-size:28px;font-weight:650}.brand span{font-size:15px}
+.nav button{font-size:14px;padding:10px 13px;gap:9px}
+.nav button:hover,.nav button[aria-current=page]{background:#e1e9dc;font-weight:600}
+.btn{font-weight:600}
+.register-content{max-width:690px;padding:27px 28px 60px}
+.register-content .heading{margin-bottom:25px}
+.file-settings{padding:0 24px;border-bottom:1px solid #e5e5db;background:var(--bg)}
+.file-settings summary{font-size:12px;color:var(--muted);cursor:pointer;padding:5px 0}
+.file-settings .private-file-bar{border:0;padding:5px 0 12px}
+.directory{display:flex;flex-direction:column;isolation:isolate;padding-top:11px}
+.directory-card{
+  --folder:#dbe4d5;--edge:#c9d3c1;
+  position:relative;display:grid;grid-template-columns:minmax(0,1fr) 14px;align-content:start;gap:9px;
+  width:100%;min-height:105px;padding:15px 19px 12px;background:var(--folder);color:var(--ink);
+  border:1px solid var(--edge);border-top:0;border-radius:0 20px 17px 17px;text-align:left;cursor:pointer;
 }
-@media(max-width:360px){.directory-card strong{font-size:15px}.directory-card .folder-count{font-size:10px}}
-.breadcrumbs{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+.directory-card + .directory-card{margin-top:-37px}
+.directory-card::before{content:"";position:absolute;top:-11px;left:-1px;width:53%;height:12px;border:1px solid var(--edge);border-bottom:0;border-radius:13px 20px 0 0;background:var(--folder);box-sizing:border-box}
+.directory-card:nth-child(4n+2){--folder:#bfceb7;--edge:#b8c6b0}
+.directory-card:nth-child(4n+3){--folder:#d1dccb;--edge:#c1cdbb}
+.directory-card:nth-child(4n+4){--folder:#e3e8dc;--edge:#d6ded0}
+.directory-card:last-child{min-height:143px}
+.directory-card strong{font-size:17px;font-weight:600;line-height:1.35;overflow-wrap:anywhere}
+.directory-card:hover,.directory-card:focus-visible{filter:brightness(.98)}
+.directory-card:focus-visible,.directory-card[data-pulling]{z-index:2}
+.breadcrumbs{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:13px}
 .breadcrumbs .btn{margin-left:-6px}
+.open-folder{margin-top:30px;position:relative;isolation:isolate;border-radius:0 21px 18px 18px;background:#c2cfba;border:1px solid #b8c5b0;padding:19px}
+.open-folder::before{content:"";position:absolute;top:-13px;left:-1px;width:56%;height:14px;border:1px solid #b8c5b0;border-bottom:0;border-radius:14px 24px 0 0;background:inherit;box-sizing:border-box}
+.open-folder::after{content:"";position:absolute;top:-21px;left:10px;right:11px;height:21px;background:#dbe4d5;border:1px solid #d0dac9;border-radius:13px 16px 5px 5px;z-index:-1}
+.licenses-section{margin-top:24px}.licenses-section > h2{margin:0 0 13px}
+.tile-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0;padding:0;list-style:none}
+.tile-grid > li{display:flex;min-width:0}
+.branch-tile,.license-card{display:grid;grid-template-columns:minmax(0,1fr) 13px;align-content:start;gap:7px 5px;width:100%;min-height:89px;padding:13px;text-align:left;border:1px solid #d9dfd2;border-radius:13px;background:var(--paper);color:inherit}
+.branch-tile:hover,.license-card:hover{background:#edf2e9;border-color:#aebfab}
+.tile-name{display:block;grid-column:1;font-weight:600;font-size:15px;line-height:1.33;overflow-wrap:anywhere}
+.tile-date{grid-column:1/-1;color:var(--muted);font-size:12px}
+.tile-date time{color:var(--ink);font-size:13px;font-weight:500}
+.deadline-indicator{grid-column:2;grid-row:1;display:flex;justify-content:flex-end;align-items:center;padding-top:4px}
+.deadline-dot{display:inline-block;width:10px;height:10px;border-radius:50%;flex:none}
+.deadline-dot.overdue{background:#c83b3b}
+.deadline-dot.soon{background:#c46d1c}
+#branch-dialog{
+  width:min(540px,calc(100% - 36px));max-height:calc(100% - 36px);max-height:calc(100dvh - 36px);
+  margin:auto;padding:20px;border:1px solid #d3dbce;border-radius:19px;background:var(--paper);color:var(--ink);
+  box-shadow:0 11px 32px #283b2830;overscroll-behavior:contain;
+}
+#branch-dialog::backdrop{background:#242d2240}
+#branch-dialog .heading{margin-bottom:15px}
+#branch-dialog > .heading{gap:6px}
+#branch-dialog #branch-title{font-size:23px;overflow-wrap:anywhere;min-width:0}
+#branch-dialog .toolbar{margin-bottom:13px}
+#branch-dialog .toolbar input[type=search]{min-width:0;width:min(100%,225px)}
+.branch-records{display:grid;gap:12px;margin:0;padding:0;list-style:none}
+.branch-record{border:1px solid #dce1d6;border-radius:12px;overflow:hidden;background:var(--white)}
+.branch-record-title{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 12px;background:#e4ebdf}
+.branch-record-title h3{overflow-wrap:anywhere}.branch-record-body{padding:8px 12px 11px}
+.branch-fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:5px 12px;margin:0 0 7px;font-size:13px}
+.branch-fields dt{color:var(--muted)}.branch-fields dd{margin:0;text-align:right;overflow-wrap:anywhere}
+.branch-record-body .btn{padding:4px 8px;font-size:12px}
+#content .file-heading-actions .btn{font-size:13px;padding:7px 12px}
+@media(max-width:720px){
+  .brand{padding:8px 3px;margin-inline:19px}.brand strong{font-size:24px}
+  .nav{display:flex;overflow:auto;gap:2px;padding:0 11px 7px}
+  .nav button{font-size:12px;padding:7px 8px;min-height:38px;white-space:nowrap}
+  .nav .ui-icon{display:none}
+  .top{min-height:34px;padding:3px 20px}
+  .file-settings{padding-inline:20px}
+  .register-content{padding:20px 20px 44px}
+  .register-content .heading{margin-bottom:21px}
+  .directory-card{padding:14px 16px 11px;min-height:96px}
+  .directory-card + .directory-card{margin-top:-34px}
+  .directory-card:last-child{min-height:118px}
+  .open-folder{padding:13px}
+  #branch-dialog{padding:15px}
+  #branch-dialog #branch-title{font-size:21px}
+}
 </style>
 </head>
 <body>
@@ -67,13 +116,14 @@
 </aside>
 <div class="app">
 <header class="top"><span class="demo">Private file mode</span><img class="ui-icon" data-icon="calendar" alt=""><time id="today-label"></time></header>
-<div class="private-file-bar">
+<details class="file-settings" id="file-settings"><summary>Register file</summary><div class="private-file-bar">
   <div><label for="private-register-file">Open your register file</label><p>Records are saved in this browser.</p></div>
   <input id="private-register-file" type="file" accept=".json,application/json">
   <p id="private-file-status" role="status"></p>
-</div><main id="content" class="content"></main>
+</div></details><main id="content" class="content"></main>
 </div>
 </div>
+<dialog id="branch-dialog" aria-labelledby="branch-title"><div class="heading"><h2 id="branch-title"></h2><button type="button" class="btn quiet" data-action="branch-close">Close</button></div><div id="branch-body"></div></dialog>
 <dialog id="dialog" aria-labelledby="dialog-title"><div class="heading"><h2 id="dialog-title"></h2><button type="button" class="btn quiet" id="close-dialog">Close</button></div><form id="editor" class="stack"></form></dialog>
 <div class="toast" id="toast" role="status"></div>
 <script>
@@ -97,6 +147,10 @@ const content = document.querySelector('#content')
 const dialog = document.querySelector('#dialog')
 const editor = document.querySelector('#editor')
 const toast = document.querySelector('#toast')
+const branchDialog = document.querySelector('#branch-dialog')
+const branchTitle = document.querySelector('#branch-title')
+const branchBody = document.querySelector('#branch-body')
+let branchTrigger = null
 const filenames = ['company','site','type','number','authority','channel','start','expiry','target','owner']
 const emptySample = filenames.join(',') + '\nSample Foods,Store X,Office license,DEMO-101,Local council,Online,2026-01-01,2026-12-31,2026-12-01,Mei\n'
 const parts = Object.fromEntries(days.formatToParts().map(({type,value})=>[type,value]))
@@ -147,7 +201,7 @@ function serveView(view) {
 function openLicense(id) {
   query.license = id
   render()
-  window.scrollTo(0,0)
+  if (!branchDialog.open) window.scrollTo(0,0)
 }
 function closeLicense() {
   query.license = null
@@ -241,13 +295,11 @@ function branchKey(item) {
 function branchLabel(branch) {
   return branch || 'Branch not specified'
 }
-function counts(items) {
-  const archived = items.filter(item=>item.archive).length
-  return (items.length-archived)+' tracked · '+archived+' archived'
-}
-function directoryCards(groups, action, label) {
-  return '<div class="directory">'+[...groups].sort(([a],[b])=>a===b?0 : !a ? 1 : !b ? -1 : a.localeCompare(b))
-    .map(([id,items])=>'<button class="directory-card" type="button" data-action="'+action+'" data-id="'+e(id)+'"><strong>'+e(label(id))+'</strong><span class="folder-count">'+counts(items)+'</span></button>').join('')+'</div>'
+function companyFolders(groups) {
+  const folders = [...groups].sort(([a],[b])=>a.localeCompare(b))
+  return '<div class="directory">'+folders.map(([company,items])=>{
+    return '<button class="directory-card" type="button" data-action="register-company" data-id="'+e(company)+'"><strong>'+e(company)+'</strong><span class="deadline-indicator">'+deadlineFlag(earliestDeadline(items))+'</span></button>'
+  }).join('')+'</div>'
 }
 function groupBy(items, key) {
   const groups = new Map()
@@ -261,7 +313,51 @@ function groupBy(items, key) {
 function chooseRegister(company, branch=null) {
   query = {...query,view:'register',registerCompany:company,registerBranch:branch,search:'',archived:true,license:null}
   render()
-  window.scrollTo(0,0)
+  if (branch===null) {
+    if (company!==null) document.querySelector('#file-settings').open=false
+    window.scrollTo(0,0)
+  }
+}
+function motionAllowed(element) {
+  return typeof element.animate==='function' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+}
+function openCompany(company, control) {
+  if (!control.classList.contains('directory-card') || !motionAllowed(control)) return chooseRegister(company)
+  if (control.hasAttribute('data-pulling')) return
+  const previous=query
+  control.setAttribute('data-pulling','')
+  const lift=control.animate([{transform:'translateY(0)'},{transform:'translateY(-24px)'}],{
+    duration:280,easing:'cubic-bezier(.22,.75,.3,1)',fill:'forwards'
+  })
+  lift.finished.then(()=>{
+    if (query!==previous || !control.isConnected) return
+    chooseRegister(company)
+    const opened=content.querySelector('.open-folder')
+    if (opened) opened.animate([{opacity:.6,transform:'translateY(10px)'},{opacity:1,transform:'translateY(0)'}],{
+      duration:290,easing:'ease-out'
+    })
+  }).catch(()=>control.removeAttribute('data-pulling'))
+}
+function openBranch(branch, control) {
+  const source=control.getBoundingClientRect()
+  branchTrigger=branch
+  chooseRegister(query.registerCompany,branch)
+  if (!motionAllowed(branchDialog)) return
+  const target=branchDialog.getBoundingClientRect()
+  const x=source.left+source.width/2-target.left-target.width/2
+  const y=source.top+source.height/2-target.top-target.height/2
+  branchDialog.animate([
+    {transform:'translate('+x+'px,'+y+'px) scale(.45) perspective(850px) rotateY(-16deg)',opacity:.65},
+    {transform:'translate(0,0) scale(1) perspective(850px) rotateY(0)',opacity:1}
+  ],{duration:430,easing:'cubic-bezier(.19,.77,.29,1)'})
+}
+function closeBranch() {
+  const branch=branchTrigger
+  branchTrigger=null
+  query = {...query,registerBranch:null,search:'',archived:true,license:null}
+  render()
+  const button=[...content.querySelectorAll('[data-action="register-branch"]')].find(control=>control.dataset.id===branch)
+  button?.focus({preventScroll:true})
 }
 function deadlineFor(item) {
   if (item.archive) return ''
@@ -271,6 +367,9 @@ function deadlineFor(item) {
     if (Date.parse(item.next.start)-Date.parse(expiry) <= 86400000) expiry = item.next.expiry
   }
   return [due,expiry].filter(validDate).sort()[0] || ''
+}
+function earliestDeadline(items) {
+  return items.map(deadlineFor).filter(Boolean).sort()[0] || ''
 }
 function deadlineFlag(day) {
   if (!day) return ''
@@ -286,41 +385,52 @@ function summaryTile(name, day, action, id, type, archived=false) {
 }
 function branchTiles(groups) {
   return '<ul class="tile-grid">'+[...groups].sort(([a],[b])=>a.localeCompare(b)).map(([branch,items])=>{
-    const day=items.map(deadlineFor).filter(Boolean).sort()[0] || ''
+    const day=earliestDeadline(items)
     return summaryTile(branchLabel(branch),day,'register-branch',branch,'branch-tile')
   }).join('')+'</ul>'
 }
-function licenseList(items) {
+function registerRecords() {
+  const {registerCompany:company,registerBranch:branch}=query
+  return state.licenses.filter(item=>item.company===company && branchKey(item)===(branch??''))
+}
+function branchRecord(item) {
+  const period=activePeriod(item)
+  const validity=expiryStatus(item)[0]
+  const day=deadlineFor(item)
+  const status=validity==='Valid' && day && day<today ? 'Renewal overdue' : validity
+  return '<li class="branch-record"><div class="branch-record-title"><h3>'+e(item.type)+'</h3>'+deadlineFlag(day)+'</div><div class="branch-record-body">'+
+    '<dl class="branch-fields"><dt>Expiry date</dt><dd>'+date(period.expiry)+'</dd><dt>Renewal target</dt><dd>'+date(period.target)+'</dd><dt>Status</dt><dd>'+e(status)+'</dd></dl>'+
+    button('License details','open','quiet',item.id)+'</div></li>'
+}
+function licenseResults(items, expanded) {
   const match = query.search.trim().toLowerCase()
   const visible = items.filter(item=>(query.archived||!item.archive) &&
     [item.type,item.number,item.authority,item.owner,item.source?.folio,item.source?.reportingName,item.next?.number].join(' ').toLowerCase().includes(match))
-const cards = visible.map(item=>
-  summaryTile(item.type,deadlineFor(item),'open',item.id,'license-card',Boolean(item.archive))
-).join('')
-  const results = cards ? '<ul class="tile-grid">'+cards+'</ul>' : '<div class="table-wrap"><p class="empty">No licenses found.</p></div>'
-  return '<div class="toolbar"><label><input type="search" id="search" aria-label="Search licenses" placeholder="Search licenses or file numbers" value="'+e(query.search)+'"></label><label><input type="checkbox" id="archive-filter"'+(query.archived?' checked':'')+'> Include archived</label></div><div id="register-results">'+results+'<p class="results">'+visible.length+' '+(visible.length===1?'record':'records')+'</p></div>'
+  const cards = visible.map(item=>expanded ? branchRecord(item) :
+    summaryTile(item.type,deadlineFor(item),'open',item.id,'license-card',Boolean(item.archive))
+  ).join('')
+  const results = cards ? '<ul class="'+(expanded?'branch-records':'tile-grid')+'">'+cards+'</ul>' : '<div class="table-wrap"><p class="empty">No licenses found.</p></div>'
+  return results+'<p class="results">'+visible.length+' '+(visible.length===1?'record':'records')+'</p>'
+}
+function licenseList(items, expanded=false) {
+  return '<div class="toolbar"><label><input type="search" id="search" aria-label="Search licenses" placeholder="Search licenses or file numbers" value="'+e(query.search)+'"></label><label><input type="checkbox" id="archive-filter"'+(query.archived?' checked':'')+'> Include archived</label></div><div id="register-results">'+licenseResults(items,expanded)+'</div>'
 }
 function register() {
-  const {registerCompany:company,registerBranch:branch} = query
-  const actions = '<div class="actions">'+button('Import licenses','imports')+button('Add license','add','primary')+'</div>'
-  const heading = title=>'<div class="heading"><h1 style="margin:0">'+e(title)+'</h1>'+actions+'</div>'
+  const {registerCompany:company,registerBranch:branch}=query
+  const actions='<div class="actions file-heading-actions">'+button('Add license','add','quiet')+'</div>'
+  const heading=title=>'<div class="heading"><h1 style="margin:0">'+e(title)+'</h1>'+actions+'</div>'
   if (company===null) {
     const groups=groupBy(state.licenses,item=>item.company)
-    return heading('Companies')+(groups.size ? directoryCards(groups,'register-company',name=>name) : '<div class="table-wrap"><p class="empty">Open your register file to see your companies.</p></div>')
+    return heading('Companies')+(groups.size ? companyFolders(groups) : '<div class="table-wrap"><p class="empty">Open your register file to see your companies.</p></div>')
   }
   const companyItems=state.licenses.filter(item=>item.company===company)
-  const backToCompanies=button('Companies','register-companies','quiet')
-  if (branch===null) {
-    const groups=groupBy(companyItems,branchKey)
-    const unassigned=groups.get('')||[]
-    groups.delete('')
-    const breadcrumbs='<nav class="breadcrumbs" aria-label="Register path">'+backToCompanies+'</nav>'
-    if (!groups.size) return breadcrumbs+heading(company)+licenseList(unassigned)
-    const direct=unassigned.length ? '<section class="licenses-section"><h2>Licenses without a branch</h2>'+licenseList(unassigned)+'</section>' : ''
-    return breadcrumbs+heading(company)+branchTiles(groups)+direct
-  }
-  const breadcrumbs='<nav class="breadcrumbs" aria-label="Register path">'+backToCompanies+'<span aria-hidden="true">/</span>'+button(company,'register-company','quiet',company)+'</nav>'
-  return breadcrumbs+heading(branchLabel(branch))+licenseList(companyItems.filter(item=>branchKey(item)===branch))
+  const groups=groupBy(companyItems,branchKey)
+  const unassigned=groups.get('')||[]
+  groups.delete('')
+  const breadcrumbs='<nav class="breadcrumbs" aria-label="Register path">'+button('Companies','register-companies','quiet')+'</nav>'
+  if (!groups.size) return breadcrumbs+heading(company)+licenseList(unassigned,true)
+  const direct=branch===null && unassigned.length ? '<section class="licenses-section"><h2>Licenses without a branch</h2>'+licenseList(unassigned,true)+'</section>' : ''
+  return breadcrumbs+heading(company)+'<div class="open-folder">'+branchTiles(groups)+'</div>'+direct
 }
 function reviewQueue() {
   const hasIssue = item=>item.reviewReason||['review','rejected'].includes(item.progress)
@@ -382,8 +492,18 @@ function render() {
   document.querySelector('#today-label').dateTime = today
   document.querySelector('#today-label').textContent = date(today)
   document.querySelectorAll('[data-view]').forEach(nav=>nav.dataset.view===query.view?nav.setAttribute('aria-current','page'):nav.removeAttribute('aria-current'))
-  const item = state.licenses.find(record=>record.id===query.license)
-  content.innerHTML = item ? detail(item) : ({overview,register,review:reviewQueue,imports}[query.view])()
+  const item=state.licenses.find(record=>record.id===query.license)
+  const branchOpen=query.view==='register' && query.registerBranch!==null
+  content.classList.toggle('register-content',query.view==='register')
+  content.innerHTML=item && !branchOpen ? detail(item) : ({overview,register,review:reviewQueue,imports}[query.view])()
+  if (branchOpen) {
+    branchTitle.textContent=branchLabel(query.registerBranch)
+    branchBody.innerHTML=item ? detail(item) : licenseList(registerRecords(),true)
+    if (!branchDialog.open) branchDialog.showModal()
+    if (item) branchDialog.scrollTop=0
+  } else if (branchDialog.open) {
+    branchDialog.close()
+  }
 }
 function pushActivity(item,title,text='') {
   item.activity.unshift({date:today,title,text})
@@ -679,8 +799,9 @@ document.addEventListener('click',event=>{
   if (action==='stat') { query.filter = query.filter===id?'':id; render(); return }
   if (action==='clear') { query.filter = ''; render(); return }
   if (action==='register-companies') return chooseRegister(null)
-  if (action==='register-company') return chooseRegister(id)
-  if (action==='register-branch') return chooseRegister(query.registerCompany,id??'')
+  if (action==='register-company') return openCompany(id,control)
+  if (action==='register-branch') return openBranch(id??'',control)
+  if (action==='branch-close') return closeBranch()
   if (action==='open') return openLicense(id)
   if (action==='back') return closeLicense()
   if (action==='imports') return serveView('imports')
@@ -709,9 +830,7 @@ document.addEventListener('change',async event=>{
 document.addEventListener('input',event=>{
   if (event.target.id==='search') {
     query.search = event.target.value
-    const next = document.createElement('template')
-    next.innerHTML = register()
-    document.querySelector('#register-results').replaceWith(next.content.querySelector('#register-results'))
+    document.querySelector('#register-results').innerHTML = licenseResults(registerRecords(),true)
   }
 })
 document.addEventListener('submit',event=>{
@@ -733,6 +852,11 @@ document.addEventListener('submit',event=>{
   }
 })
 document.querySelector('#close-dialog').onclick = ()=>dialog.close()
+branchDialog.addEventListener('cancel',event=>{
+  event.preventDefault()
+  closeBranch()
+})
+document.querySelector('#file-settings').open = state.licenses.length===0
 document.querySelectorAll('[data-icon]').forEach(img=>{
   const source = iconSources[img.dataset.icon]
   if (source) img.src = source
