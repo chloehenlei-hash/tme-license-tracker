@@ -28,12 +28,15 @@
 .directory-card strong{font-size:clamp(16px,1.7vw,22px);line-height:1.2;overflow-wrap:anywhere}
 .directory-card .folder-count{font-size:13px;color:#414955}
 .licenses-section{margin-top:28px}.licenses-section > h2{margin:0 0 16px}
-.license-list{display:grid;gap:9px;margin:0;padding:0;list-style:none}
-.license-card{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,155px) minmax(0,145px) 20px;gap:12px;align-items:center;width:100%;padding:15px 16px;text-align:left;border:1px solid var(--line);border-radius:13px;background:var(--white);color:inherit}
-.license-card:hover{background:#f2f7f5;border-color:#a8c2b7}
-.license-card .record-title{display:block;font-size:16px;overflow-wrap:anywhere}.license-card .fine{overflow-wrap:anywhere}
-.license-card .date-label{display:block;color:var(--muted);font-size:12px;margin-bottom:3px}
-.license-card .pill{margin-top:5px}.deadline-indicator{display:flex;justify-content:flex-end;align-items:center;min-width:15px}
+.tile-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,152px),1fr));gap:12px;margin:0;padding:0;list-style:none}
+.tile-grid > li{display:flex;min-width:0}
+.branch-tile,.license-card{display:grid;grid-template-columns:minmax(0,1fr) 16px;align-content:start;gap:7px 9px;width:100%;min-height:97px;padding:13px;text-align:left;border:1px solid var(--line);border-radius:12px;background:var(--white);color:inherit}
+.branch-tile{background:#edf4ef;border-color:#d5e3d9}
+.branch-tile:hover,.license-card:hover{background:#e5f2eb;border-color:#9fbeb0}
+.tile-name{display:block;grid-column:1;font-weight:730;font-size:14px;line-height:1.3;overflow-wrap:anywhere}
+.tile-date{grid-column:1/-1;color:var(--muted);font-size:12px}
+.tile-date time{color:var(--ink);font-size:13px;font-weight:650}
+.deadline-indicator{grid-column:2;grid-row:1;display:flex;justify-content:flex-end;align-items:center;padding-top:2px}
 .deadline-dot{display:block;width:12px;height:12px;border-radius:50%;animation:deadline-flash 1.65s ease-in-out infinite}
 .deadline-dot.overdue{background:#c62332;box-shadow:0 0 0 3px #c6233226}
 .deadline-dot.soon{background:#c7600e;box-shadow:0 0 0 3px #c7600e28}
@@ -43,8 +46,8 @@
   .directory{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:12px;row-gap:33px}
   .directory-card{min-height:109px;padding:16px 12px 12px}
   .directory-card .folder-count{font-size:11px}
-  .license-card{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 17px;gap:8px;padding:12px}
-  .license-card .license-identity{grid-column:1/3}.license-card .deadline-indicator{grid-column:3;grid-row:1/3}
+.tile-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.branch-tile,.license-card{padding:11px;min-height:88px}
 }
 @media(max-width:360px){.directory-card strong{font-size:15px}.directory-card .folder-count{font-size:10px}}
 .breadcrumbs{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:18px}
@@ -260,32 +263,41 @@ function chooseRegister(company, branch=null) {
   render()
   window.scrollTo(0,0)
 }
-function deadlineFlag(item) {
+function deadlineFor(item) {
   if (item.archive) return ''
   const due = actionFor(item)[1]
   let expiry = activePeriod(item).expiry
   if (item.progress==='renewed' && item.next && item.next.start > today && validDate(expiry)) {
-    const expiryDay = Date.parse(expiry)
-    if (Date.parse(item.next.start)-expiryDay <= 86400000) expiry = item.next.expiry
+    if (Date.parse(item.next.start)-Date.parse(expiry) <= 86400000) expiry = item.next.expiry
   }
-  const deadlines = [due,expiry].filter(validDate).sort()
-  if (!deadlines.length) return ''
-  const earliest = deadlines[0]
-  const daysLeft = (Date.parse(earliest)-Date.parse(today))/86400000
+  return [due,expiry].filter(validDate).sort()[0] || ''
+}
+function deadlineFlag(day) {
+  if (!day) return ''
+  const daysLeft = (Date.parse(day)-Date.parse(today))/86400000
   const label = daysLeft<0 ? 'Overdue' : daysLeft<=30 ? 'Due within 30 days' : ''
   if (!label) return ''
-  const description = label+' · '+date(earliest)
+  const description = label+' · '+date(day)
   return '<span class="deadline-dot '+(daysLeft<0?'overdue':'soon')+'" role="img" aria-label="'+e(description)+'" title="'+e(description)+'"></span>'
+}
+function summaryTile(name, day, action, id, type, archived=false) {
+  const dateLine = archived ? 'Archived' : day ? 'Due <time datetime="'+e(day)+'">'+date(day)+'</time>' : 'No due date'
+  return '<li><button class="'+type+'" type="button" data-action="'+action+'" data-id="'+e(id)+'"><span class="tile-name">'+e(name)+'</span><span class="deadline-indicator">'+deadlineFlag(day)+'</span><span class="tile-date">'+dateLine+'</span></button></li>'
+}
+function branchTiles(groups) {
+  return '<ul class="tile-grid">'+[...groups].sort(([a],[b])=>a.localeCompare(b)).map(([branch,items])=>{
+    const day=items.map(deadlineFor).filter(Boolean).sort()[0] || ''
+    return summaryTile(branchLabel(branch),day,'register-branch',branch,'branch-tile')
+  }).join('')+'</ul>'
 }
 function licenseList(items) {
   const match = query.search.trim().toLowerCase()
   const visible = items.filter(item=>(query.archived||!item.archive) &&
     [item.type,item.number,item.authority,item.owner,item.source?.folio,item.source?.reportingName,item.next?.number].join(' ').toLowerCase().includes(match))
-  const cards = visible.map(item=>{
-    const period = activePeriod(item)
-    return '<li><button class="license-card" type="button" data-action="open" data-id="'+e(item.id)+'"><span class="license-identity"><span class="record-title">'+e(item.type)+'</span><span class="muted fine">'+e(period.number)+'</span><br>'+pill(...expiryStatus(item))+'</span><span><span class="date-label">Renewal target</span>'+date(period.target)+'</span><span><span class="date-label">Expiry date</span>'+date(period.expiry)+'</span><span class="deadline-indicator">'+deadlineFlag(item)+'</span></button></li>'
-  }).join('')
-  const results = cards ? '<ul class="license-list">'+cards+'</ul>' : '<div class="table-wrap"><p class="empty">No licenses found.</p></div>'
+const cards = visible.map(item=>
+  summaryTile(item.type,deadlineFor(item),'open',item.id,'license-card',Boolean(item.archive))
+).join('')
+  const results = cards ? '<ul class="tile-grid">'+cards+'</ul>' : '<div class="table-wrap"><p class="empty">No licenses found.</p></div>'
   return '<div class="toolbar"><label><input type="search" id="search" aria-label="Search licenses" placeholder="Search licenses or file numbers" value="'+e(query.search)+'"></label><label><input type="checkbox" id="archive-filter"'+(query.archived?' checked':'')+'> Include archived</label></div><div id="register-results">'+results+'<p class="results">'+visible.length+' '+(visible.length===1?'record':'records')+'</p></div>'
 }
 function register() {
@@ -305,7 +317,7 @@ function register() {
     const breadcrumbs='<nav class="breadcrumbs" aria-label="Register path">'+backToCompanies+'</nav>'
     if (!groups.size) return breadcrumbs+heading(company)+licenseList(unassigned)
     const direct=unassigned.length ? '<section class="licenses-section"><h2>Licenses without a branch</h2>'+licenseList(unassigned)+'</section>' : ''
-    return breadcrumbs+heading(company)+directoryCards(groups,'register-branch',branchLabel)+direct
+    return breadcrumbs+heading(company)+branchTiles(groups)+direct
   }
   const breadcrumbs='<nav class="breadcrumbs" aria-label="Register path">'+backToCompanies+'<span aria-hidden="true">/</span>'+button(company,'register-company','quiet',company)+'</nav>'
   return breadcrumbs+heading(branchLabel(branch))+licenseList(companyItems.filter(item=>branchKey(item)===branch))
